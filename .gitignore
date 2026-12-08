@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+ios/Deck.xcodeproj/
+ios/build/
+ios/Payload/
+*.ipa
+out/

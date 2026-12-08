@@ -1,0 +1,63 @@
+// CORPS : lame au sol + boîtier incliné, une seule pièce
+// Impression : lame à plat sur le plateau, sans supports (angle >= 45°)
+include <commun.scad>
+
+module place() { rotate([angle,0,0]) children(); }
+
+module box_solid() {
+  difference() {
+    linear_extrude(Hb) outline();
+    // feuillure extérieure qui reçoit la jupe du capot (finition affleurante)
+    translate([0,0,Hb-rab_h]) linear_extrude(rab_h+1)
+      difference() { offset(1) outline(); offset(-skirt_t-fit) outline(); }
+  }
+}
+
+module box_cuts() {
+  translate([0,0,floor_t]) linear_extrude(cav_d+1) {
+    phone2d();
+    // logement de la fiche + des têtes de vis gauches
+    translate([wall, wall]) rrect([port_L+phone_R, pkW], 4);
+  }
+  // dégagements boutons (1,2 mm dans les parois), côté droit du téléphone
+  translate([px0+pkL-58, py0-1.2, floor_t]) cube([33, 1.3, cav_d+1]);       // bouton latéral (bas)
+  translate([px0+pkL-64, py0+pkW-0.1, floor_t]) cube([50, 1.3, cav_d+1]);   // volume + silencieux (haut)
+  // rainures d'encliquetage sur les grands côtés (face de la feuillure)
+  for (y=[skirt_t+fit-0.5, BY-skirt_t-fit-0.5]) for (x=[BX*0.2, BX*0.5, BX*0.8])
+    translate([x-12, y, Hb-rab_h/2-0.4]) cube([24, 1, 0.8]);
+  // passage du câble vers le creux du V
+  translate([wall+4, BY/2-8, -1]) linear_extrude(floor_t+2) rrect([13,16], 5);
+  // bloc caméra (bas droite vu de face)
+  translate([px0+pkL-48, py0+3, -1]) linear_extrude(floor_t+2) rrect([44,44], 9);
+  // aération sous le téléphone
+  for (i=[0:5]) translate([px0+16, py0+11+i*9, -1]) linear_extrude(floor_t+2) rrect([66,3.5], 1.7);
+  // vis M3 par-dessous : passage + lamage tête, logement des plots du capot
+  for (s=screws) translate([s[0], s[1], 0]) {
+    translate([0,0,-1]) cylinder(d=3.4, h=Hb+2);
+    translate([0,0,-1]) cylinder(d=6.2, h=1.8);   // tête à 0,8 mm de profondeur
+    translate([0,0,floor_t]) cylinder(d=6.8, h=Hb);
+  }
+}
+
+blade_y0 = -Hb*sin(angle) - 2;
+blade_y1 = BY*cos(angle) + blade_extra;
+
+difference() {
+  union() {
+    place() box_solid();
+    // lame au sol
+    translate([0, blade_y0, 0]) cube([BX, blade_y1-blade_y0, blade_t]);
+    // jonction pleine à la pointe du V
+    hull() {
+      place() cube([BX, 14, Hb-rab_h]);
+      translate([0, blade_y0, 0]) cube([BX, 16, blade_t]);
+    }
+  }
+  place() box_cuts();
+  // dégage tout autour de la feuillure pour la jupe et le capot
+  place() translate([0,0,Hb-rab_h]) linear_extrude(40)
+    difference() { translate([-50,-50]) square([BX+100, BY+100]); offset(-skirt_t-fit) outline(); }
+  // logements patins Ø10
+  for (x=[14, BX-14], y=[blade_y0+12, blade_y1-12])
+    translate([x,y,-0.01]) cylinder(d=10.4, h=1.2);
+}
