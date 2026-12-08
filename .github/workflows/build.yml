@@ -1,0 +1,99 @@
+name: Compilation
+
+# À chaque envoi sur main : compile l'agent Windows et l'app iPhone, puis met à jour
+# la page de téléchargement « Dernière version » (onglet Releases du dépôt).
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "support-3d/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Agent Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Tests
+        run: dotnet test windows/IphoneDeck.Core.Tests -c Release
+
+      - name: Publier IphoneDeck.exe (un seul fichier, sans installation de .NET)
+        run: >
+          dotnet publish windows/IphoneDeck.Agent -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -o out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IphoneDeck-exe
+          path: out/IphoneDeck.exe
+
+  ios:
+    name: App iPhone
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Générer le projet Xcode
+        working-directory: ios
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Compiler (sans signature)
+        working-directory: ios
+        run: |
+          xcodebuild -project Deck.xcodeproj -target Deck -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            -quiet build
+
+      - name: Créer Deck.ipa
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/Deck.app Payload/
+          zip -qr Deck.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deck-ipa
+          path: ios/Deck.ipa
+
+  release:
+    name: Page de téléchargement
+    if: github.event_name != 'pull_request'
+    needs: [windows, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Remplacer la « Dernière version »
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: |
+            Compilée automatiquement depuis le commit ${{ github.sha }}.
+
+            - **IphoneDeck.exe** : l'agent Windows. Lancez-le, il se place près de l'horloge et démarre ensuite avec Windows.
+            - **Deck.ipa** : l'app iPhone, à installer avec Sideloadly (voir le README).
+        run: |
+          gh release delete derniere-version --cleanup-tag --yes || true
+          gh release create derniere-version dist/IphoneDeck.exe dist/Deck.ipa \
+            --target "${{ github.sha }}" --latest \
+            --title "Dernière version ($(date -u +%Y-%m-%d))" --notes "$NOTES"
