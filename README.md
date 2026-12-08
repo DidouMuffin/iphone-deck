@@ -26,11 +26,9 @@ IphoneDeck.exe (barre des tâches)  ──USB──►  app Deck (plein écran, 
 
 ## 1. Récupérer les fichiers
 
-Onglet **Actions** du dépôt GitHub → dernière exécution réussie de chaque workflow :
-- **App iPhone** → artefact `Deck-ipa` (contient `Deck.ipa`)
-- **Agent Windows** → artefact `IphoneDeck-exe` (contient `IphoneDeck.exe`)
-
-Pour une version stable, créez un tag `v0.1.0` : les deux fichiers sont alors joints à une *Release*.
+Page **[Dernière version](../../releases/latest)** du dépôt (colonne de droite, « Releases ») :
+téléchargez **`IphoneDeck.exe`** et **`Deck.ipa`**.
+Elle est mise à jour automatiquement à chaque modification du code.
 
 ## 2. Préparer le PC
 
@@ -93,4 +91,4 @@ dotnet test IphoneDeck.Core.Tests     # tests (fonctionnent aussi sous Linux/mac
 ```
 
 L'app iOS est générée par [XcodeGen](https://github.com/yonaskolb/XcodeGen) depuis `ios/project.yml` et
-compilée sans signature par `.github/workflows/ios.yml`. Sideloadly s'occupe de la signer avec votre Apple ID.
+compilée sans signature par `.github/workflows/build.yml`. Sideloadly s'occupe de la signer avec votre Apple ID.
