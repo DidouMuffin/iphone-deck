@@ -17,8 +17,16 @@
 ## Montage
 1. Fiche Lightning **droite et courte** branchée sur l'iPhone, câble passé par le trou du fond.
 2. Posez l'iPhone (sans coque) dans le boîtier, port à gauche.
-3. Clipsez le capot, puis serrez **4 vis M3 × 10** par-dessous (dans le creux du V).
+3. Clipsez le capot, puis serrez **4 vis M3 × 10** par-dessous :
+   - les 2 du haut directement depuis l'arrière, dans le creux du V ;
+   - les 2 du bas en passant le tournevis par les **2 trous sous la lame** (perçages inclinés
+     dans l'axe des vis). Il faut un tournevis à tige d'au moins 6 cm.
 4. 4 patins silicone Ø10 mm sous la lame.
+
+## Solidité
+La jonction entre la lame et le boîtier est renforcée par un **congé arrondi de 14 mm de rayon**
+sur toute la largeur (réglage `fillet_r` dans `corps.scad`). Pour une pièce encore plus solide :
+4 périmètres et 30 % de remplissage gyroïde ou plus.
 
 Les positions du bouton latéral et du bloc caméra sont estimées d'après les dimensions publiques
 de l'iPhone 11 Pro : ajustez-les dans `corps.scad` si besoin.
