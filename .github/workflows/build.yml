@@ -43,7 +43,9 @@ jobs:
 
   ios:
     name: App iPhone
-    runs-on: macos-15
+    # Mac Intel : les Mac ARM de GitHub sont souvent saturés
+    runs-on: macos-15-intel
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -74,7 +76,8 @@ jobs:
 
   release:
     name: Page de téléchargement
-    if: github.event_name != 'pull_request'
+    # publie même si l'app iPhone n'a pas pu être compilée (on garde alors l'ancien Deck.ipa)
+    if: always() && github.event_name != 'pull_request' && needs.windows.result == 'success'
     needs: [windows, ios]
     runs-on: ubuntu-latest
     steps:
@@ -96,7 +99,12 @@ jobs:
             - **Deck.ipa** : l'app iPhone, à installer avec Sideloadly (voir le README).
             - **corps.stl** et **capot.stl** : le support à imprimer en 3D (voir support-3d/README.md).
         run: |
+          if [ ! -f dist/Deck.ipa ]; then
+            echo "App iPhone non compilée cette fois : reprise du Deck.ipa précédent"
+            gh release download derniere-version -p Deck.ipa -D dist || true
+          fi
+          ls -la dist
           gh release delete derniere-version --cleanup-tag --yes || true
-          gh release create derniere-version dist/IphoneDeck.exe dist/Deck.ipa support-3d/corps.stl support-3d/capot.stl \
+          gh release create derniere-version dist/IphoneDeck.exe $(ls dist/Deck.ipa 2>/dev/null) support-3d/corps.stl support-3d/capot.stl \
             --target "${{ github.sha }}" --latest \
             --title "Dernière version ($(date -u +%Y-%m-%d))" --notes "$NOTES"
