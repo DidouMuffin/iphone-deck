@@ -5,7 +5,7 @@ name: Compilation
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "support-3d/**"]
+    paths-ignore: ["**.md"]
   pull_request:
   workflow_dispatch:
 
@@ -78,6 +78,8 @@ jobs:
     needs: [windows, ios]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -92,8 +94,9 @@ jobs:
 
             - **IphoneDeck.exe** : l'agent Windows. Lancez-le, il se place près de l'horloge et démarre ensuite avec Windows.
             - **Deck.ipa** : l'app iPhone, à installer avec Sideloadly (voir le README).
+            - **corps.stl** et **capot.stl** : le support à imprimer en 3D (voir support-3d/README.md).
         run: |
           gh release delete derniere-version --cleanup-tag --yes || true
-          gh release create derniere-version dist/IphoneDeck.exe dist/Deck.ipa \
+          gh release create derniere-version dist/IphoneDeck.exe dist/Deck.ipa support-3d/corps.stl support-3d/capot.stl \
             --target "${{ github.sha }}" --latest \
             --title "Dernière version ($(date -u +%Y-%m-%d))" --notes "$NOTES"

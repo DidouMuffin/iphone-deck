@@ -27,7 +27,7 @@ IphoneDeck.exe (barre des tâches)  ──USB──►  app Deck (plein écran, 
 ## 1. Récupérer les fichiers
 
 Page **[Dernière version](../../releases/latest)** du dépôt (colonne de droite, « Releases ») :
-téléchargez **`IphoneDeck.exe`** et **`Deck.ipa`**.
+téléchargez **`IphoneDeck.exe`** et **`Deck.ipa`**, ainsi que **`corps.stl`** et **`capot.stl`** pour le support.
 Elle est mise à jour automatiquement à chaque modification du code.
 
 ## 2. Préparer le PC
