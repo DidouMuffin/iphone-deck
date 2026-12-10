@@ -43,6 +43,7 @@ public sealed class DeckSession : IAsyncDisposable
         await SendAsync(new JsonObject { ["type"] = "hello", ["agent"] = "IphoneDeck", ["version"] = Version }).ConfigureAwait(false);
         await SendAsync(_controller.BuildLayout()).ConfigureAwait(false);
         await SendAsync(new JsonObject { ["type"] = "wake" }).ConfigureAwait(false);
+        _controller.OnDeviceConnected();
 
         var pinger = PingLoopAsync(token);
         try
@@ -61,10 +62,18 @@ public sealed class DeckSession : IAsyncDisposable
                     case "press":
                         var id = msg["id"]?.GetValue<string>();
                         bool isLong = msg["long"]?.GetValue<bool>() ?? false;
-                        if (id is not null) _ = Task.Run(() => _controller.HandlePressAsync(id, isLong, token), token);
+                        bool isDouble = msg["double"]?.GetValue<bool>() ?? false;
+                        if (id is not null) _ = Task.Run(() => _controller.HandlePressAsync(id, isLong, isDouble, token), token);
                         break;
                     case "pageShown":
                         _controller.PageShownOnDevice(msg["index"]?.GetValue<int>() ?? 0);
+                        break;
+                    case "pong":
+                        break;
+                    default:
+                        // config, apps, média, OBS… : traités par DeckHub
+                        try { _controller.OnDeviceMessage(msg); }
+                        catch (Exception ex) { Log?.Invoke($"Message « {msg["type"]} » en échec : {ex.Message}"); }
                         break;
                 }
             }

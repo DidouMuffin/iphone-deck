@@ -60,7 +60,7 @@ public class ControllerTests
     {
         var cfg = ConfigLoader.Parse(ConfigLoader.DefaultConfigJson);
         Assert.Equal(5, cfg.Cols);
-        Assert.Equal(2, cfg.Pages.Count);
+        Assert.Equal(3, cfg.Pages.Count);
         var layout = new DeckController(cfg, new FakeRunner()).BuildLayout();
         Assert.Equal("layout", layout["type"]!.GetValue<string>());
         Assert.Equal("p0b0", layout["pages"]![0]!["buttons"]![0]!["id"]!.GetValue<string>());

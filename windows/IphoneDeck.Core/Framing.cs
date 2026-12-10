@@ -7,7 +7,8 @@ namespace IphoneDeck.Core;
 /// <summary>Trames : 4 octets de longueur big-endian + JSON UTF-8.</summary>
 public static class Framing
 {
-    public const int MaxFrame = 1 << 20;
+    /// <summary>8 Mio : de quoi passer un fond d'écran et des icônes.</summary>
+    public const int MaxFrame = 8 << 20;
 
     public static async Task WriteAsync(Stream stream, JsonNode message, CancellationToken ct = default)
     {

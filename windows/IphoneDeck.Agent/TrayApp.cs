@@ -12,7 +12,13 @@ sealed class TrayApp : ApplicationContext
     readonly NotifyIcon _tray;
     readonly ToolStripMenuItem _statusItem = new("Démarrage…") { Enabled = false };
     readonly ToolStripMenuItem _startupItem = new("Lancer au démarrage de Windows");
+    readonly ToolStripMenuItem _isletItem = new("Islet : pas lancé") { Enabled = false };
     readonly DeckController _controller;
+    readonly IsletLink _islet;
+    readonly ToolStripMenuItem _obsItem = new("OBS : pas connecté") { Enabled = false };
+    readonly ObsClient _obs;
+    readonly DeckHub _hub;
+    DateTime _ignoreReloadUntil;
     readonly DeviceManager _manager;
     readonly CancellationTokenSource _cts = new();
     readonly SynchronizationContext _ui;
@@ -35,8 +41,25 @@ sealed class TrayApp : ApplicationContext
             config = ConfigLoader.Parse(ConfigLoader.DefaultConfigJson);
         }
 
-        _controller = new DeckController(config, new WindowsActionRunner());
+        // Islet (l'île dynamique) : ses actions passent par le lien local, son état s'affiche sur les boutons
+        _islet = new IsletLink();
+        _islet.Log += Paths.Log;
+        // OBS (mode Stream) : se connecte tout seul quand OBS est ouvert
+        _obs = new ObsClient(() => WindowsPlatform.ObsSettings(_controller!.Config.ObsPort), WindowsPlatform.ObsRunning);
+        _obs.Log += Paths.Log;
+        _controller = new DeckController(config,
+            new ObsActionRunner(_obs, new IsletActionRunner(_islet, new WindowsActionRunner())));
         _controller.Log += Paths.Log;
+        _islet.Changed += () =>
+        {
+            _controller.ApplyIslet(_islet.State, _islet.Cover);
+            _ui.Post(_ => _isletItem.Text = _islet.Connected ? "Islet : relié" : "Islet : pas lancé", null);
+        };
+        _obs.Changed += () => _ui.Post(_ => _obsItem.Text = _obs.Connected ? "OBS : relié (mode Stream)" : "OBS : pas connecté", null);
+        // Config depuis l'iPhone, programmes, musique, stats
+        _hub = new DeckHub(_controller, new WindowsPlatform(), Paths.Config, _islet, _obs);
+        _hub.Log += Paths.Log;
+        _hub.ConfigSaved += () => _ignoreReloadUntil = DateTime.UtcNow.AddSeconds(2);
         _manager = new DeviceManager(_controller);
         _manager.Log += Paths.Log;
         _manager.StatusChanged += s => _ui.Post(_ => ShowStatus(s), null);
@@ -48,6 +71,8 @@ sealed class TrayApp : ApplicationContext
 
         var menu = new ContextMenuStrip();
         menu.Items.Add(_statusItem);
+        menu.Items.Add(_isletItem);
+        menu.Items.Add(_obsItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Modifier les boutons (config.json)", null, (_, _) => Open(Paths.Config, notepad: true));
         menu.Items.Add("Ouvrir le dossier de configuration", null, (_, _) => Open(Paths.Dir));
@@ -85,10 +110,15 @@ sealed class TrayApp : ApplicationContext
 
         Paths.Log("Agent démarré");
         _ = Task.Run(() => _manager.RunAsync(_cts.Token));
+        _ = Task.Run(() => _islet.RunAsync(_cts.Token));
+        _ = Task.Run(() => _obs.RunAsync(_cts.Token));
+        _ = Task.Run(() => _hub.RunAsync(_cts.Token));
     }
 
     void ReloadConfig()
     {
+        // l'iPhone vient d'écrire config.json lui-même : déjà appliqué
+        if (DateTime.UtcNow < _ignoreReloadUntil) return;
         try
         {
             _controller.UpdateConfig(ConfigLoader.LoadOrCreate(Paths.Config));

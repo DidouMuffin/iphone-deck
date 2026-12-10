@@ -76,7 +76,8 @@ final class DeckServer {
                 return
             }
             let length = data.reduce(0) { ($0 << 8) | Int($1) }
-            guard length >= 0, length <= 1 << 20 else { conn.cancel(); return }
+            // 8 Mio : la config peut contenir des images (fond d'écran, icônes)
+            guard length >= 0, length <= 8 << 20 else { conn.cancel(); return }
             if length == 0 { self.receiveHeader(on: conn); return }
             self.receiveBody(on: conn, length: length)
         }

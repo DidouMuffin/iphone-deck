@@ -49,6 +49,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Xcode 26 (Swift 6.2) connaît l'effet verre « Liquid Glass ». S'il est absent de la machine,
+      # on garde le Xcode par défaut : l'app compile quand même, avec le verre de secours.
+      - name: Choisir Xcode 26 si possible
+        run: |
+          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
+          swift --version
+
       - name: Générer le projet Xcode
         working-directory: ios
         run: |

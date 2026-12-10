@@ -51,11 +51,28 @@ sealed class WindowsActionRunner : IActionRunner
                     CreateNoWindow = true,
                 });
                 break;
+            case "volume":
+                {
+                    // { "set": 30 } ou { "delta": -5 } ou { "mute": true } (sans valeur : bascule)
+                    var cur = SystemVolume.Get() ?? throw new InvalidOperationException("Aucune sortie audio");
+                    if (a["mute"] is JsonValue mv)
+                        SystemVolume.SetMuted(mv.TryGetValue<bool>(out var m) ? m : !cur.Item2);
+                    else if (a["set"] is JsonValue sv && sv.TryGetValue<double>(out var set))
+                        SystemVolume.Set(set);
+                    else
+                        SystemVolume.Set(cur.Item1 + (a["delta"] is JsonValue dv && dv.TryGetValue<double>(out var d) ? d : 5));
+                    break;
+                }
+            case "lock":
+                if (!LockWorkStation()) throw new InvalidOperationException("Impossible de verrouiller la session");
+                break;
             default:
                 throw new ArgumentException($"Type d'action inconnu : {type}");
         }
         return Task.CompletedTask;
     }
+
+    [DllImport("user32.dll")] static extern bool LockWorkStation();
 }
 
 static class Keyboard
